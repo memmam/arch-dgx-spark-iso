@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Choose the target kernels before starting the stock Archinstall UI."""
+
+import argparse
+import json
+import subprocess
+import tarfile
+import tempfile
+from pathlib import Path
+
+LIVE = Path("/root")
+REPO = Path("/var/lib/dgx-spark-repo")
+BASE = "linux-dgx-spark"
+LARGE = BASE + "-64k"
+
+
+def choose():
+    while True:
+        answer = input("Install the 64K kernel alongside 4K? [y/N] ").strip().lower()
+        if answer in ("", "n", "no"):
+            return False
+        if answer in ("y", "yes"):
+            return True
+        print("Enter y for both kernels or n for 4K only.")
+
+
+def check_packages(repo, kernels):
+    """Read repo-add metadata on the ISO, even before pacman has synced."""
+    versions = {}
+    with tarfile.open(repo / "dgx-spark.db.tar.gz", "r:gz") as db:
+        for item in db:
+            if not item.isfile() or not item.name.endswith("/desc"):
+                continue
+            fields = db.extractfile(item).read().decode().splitlines()
+            name = fields[fields.index("%NAME%") + 1]
+            filename = fields[fields.index("%FILENAME%") + 1]
+            if (repo / filename).is_file():
+                versions[name] = fields[fields.index("%VERSION%") + 1]
+
+    for kernel in kernels:
+        headers = kernel + "-headers"
+        for name in (kernel, headers):
+            if name not in versions:
+                raise SystemExit(f"Missing from the ISO repository: {name}. Check pkgs/ and rebuild the ISO.")
+        if versions[kernel] != versions[headers]:
+            raise SystemExit(f"Version mismatch: {kernel} {versions[kernel]}, {headers} {versions[headers]}")
+        print(f"Found {kernel} + headers ({versions[kernel]})")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    choice = parser.add_mutually_exclusive_group()
+    choice.add_argument("--4k", dest="both", action="store_false", help="install only the 4K kernel")
+    choice.add_argument("--64k", dest="both", action="store_true", help="install both kernels, 4K first")
+    parser.set_defaults(both=None)
+    parser.add_argument("--check", action="store_true", help="check the ISO and exit before starting Archinstall")
+    args = parser.parse_args()
+
+    both = choose() if args.both is None else args.both
+    kernels = [BASE, LARGE] if both else [BASE]
+    check_packages(REPO, kernels)
+
+    plugin = LIVE / "dgx-hooks.py"
+    hooks = LIVE / "limine-hooks"
+    for path in (plugin, hooks / "install-limine.sh", hooks / "limine-mkconfig", hooks / "90-limine.hook"):
+        if not path.is_file():
+            raise SystemExit(f"Missing ISO file: {path}")
+
+    config = json.loads((LIVE / "archinstall-config.json").read_text())
+    config["kernels"] = kernels
+    # Preserve the order of the other packages and keep headers before DKMS.
+    packages = config["packages"]
+    if LARGE + "-headers" in packages:
+        packages.remove(LARGE + "-headers")
+    at = packages.index(BASE + "-headers")
+    packages[at:at + 1] = [k + "-headers" for k in kernels]
+    print("Target kernels:", ", ".join(kernels))
+    if args.check:
+        return 0
+
+    print("Leave Kernels and Additional packages at their presets. The menus hide DGX packages.")
+    with tempfile.TemporaryDirectory(prefix="dgx-install-") as tmp:
+        path = Path(tmp) / "config.json"
+        path.write_text(json.dumps(config))
+        return subprocess.call(["archinstall", "--config", str(path), "--plugin", str(plugin)])
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (EOFError, KeyboardInterrupt):
+        raise SystemExit("Cancelled.")
+    except (OSError, tarfile.TarError, ValueError, KeyError, IndexError) as exc:
+        raise SystemExit(f"Cannot prepare DGX installation: {exc}") from exc

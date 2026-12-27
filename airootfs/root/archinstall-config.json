@@ -16,7 +16,7 @@
     "nvidia-container-toolkit"
   ],
   "custom_commands": [
-    "bootctl remove",
+    "test -s /root/limine-hooks/install-limine.sh && test -s /root/limine-hooks/limine-mkconfig && test -s /root/limine-hooks/90-limine.hook && test -s /usr/share/limine/BOOTAA64.EFI && bootctl remove",
     "bash /root/limine-hooks/install-limine.sh"
   ],
   "swap": false,

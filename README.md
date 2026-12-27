@@ -65,15 +65,29 @@ build.sh              # build orchestration script
 
 After booting the ISO:
 
-### Guided (archinstall)
+### Guided (Archinstall)
+
+Run this on the live ISO. Press Enter for 4K only or answer **yes** to add
+64K alongside 4K. Both options retain the usual interactive disk, user
+and installation confirmation screens. The live ISO itself still boots 4K.
 
 ```bash
-archinstall --config /root/archinstall-config.json
+dgx-install
 ```
 
-The config pre-selects `linux-dgx-spark` kernel, Limine bootloader, and automatically installs `limine-mkinitcpio-hook` and `limine-snapper-sync` from the AUR via custom post-install commands.
+To skip just the kernel prompt, use `dgx-install --4k` or `dgx-install --64k`.
+The latter installs both kernels and both sets of headers. To check the
+bundled packages and hook files without launching Archinstall, run
+`dgx-install --64k --check`. If the 64K pair is absent, build it in the
+kernel repo with `./build.sh -p 64k`, then run the **full** `./build.sh`
+in this repo to refresh `pkgs/` and rebuild the ISO.
 
-> **Important:** Running `archinstall` without `--config` will default to the standard `linux` kernel, which does not support the DGX Spark hardware.
+The launcher uses a temporary config and a local Archinstall 4.5 plugin to
+copy the Limine helpers into the installed system before its chroot commands
+run. Use the launcher even for 4K. Leave **Kernels** and **Additional packages**
+at their presets because the stock menus can drop hidden DGX packages.
+Review the final configuration before confirming. After boot, `getconf PAGESIZE`
+reports `4096` or `65536`.
 
 ### Manual
 
