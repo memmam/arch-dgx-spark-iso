@@ -8,6 +8,7 @@
   "packages": [
     "git",
     "base-devel",
+    "openssh",
     "limine",
     "efibootmgr",
     "linux-dgx-spark-headers",
@@ -15,6 +16,11 @@
     "nvidia-utils",
     "nvidia-container-toolkit"
   ],
+  "network_config": {
+    "type": "manual",
+    "nics": [{"iface": "enP7s7", "dhcp": true}]
+  },
+  "services": ["sshd.service"],
   "custom_commands": [
     "bootctl remove",
     "bash /root/limine-hooks/install-limine.sh"
