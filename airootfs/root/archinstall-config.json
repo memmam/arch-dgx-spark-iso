@@ -6,6 +6,7 @@
     "removable": false
   },
   "packages": [
+    "archlinuxarm-keyring",
     "git",
     "base-devel",
     "openssh",
@@ -22,6 +23,9 @@
   },
   "services": ["sshd.service"],
   "custom_commands": [
+    "pacman-key --init",
+    "pacman-key --populate archlinuxarm",
+    "gawk -i inplace '/^\\[/ { skip = ($1 == \"[dgx-spark]\") } !skip || /^#/' /etc/pacman.conf",
     "bootctl remove",
     "bash /root/limine-hooks/install-limine.sh"
   ],
