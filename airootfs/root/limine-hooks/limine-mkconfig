@@ -35,13 +35,17 @@ for vmlinuz in "${BOOT}"/vmlinuz-*; do
   kname="${vmlinuz##*/vmlinuz-}"
   initramfs="${BOOT}/initramfs-${kname}.img"
   fallback="${BOOT}/initramfs-${kname}-fallback.img"
+  cmdline="$CMDLINE_EXTRA"
+  if [[ "$kname" == "linux-dgx-spark-64k" ]]; then
+    cmdline+=" transparent_hugepage=never"
+  fi
 
   cat >> "$CONF" << EOF
 
 /${kname}
     protocol: linux
     kernel_path: boot():/${vmlinuz##*/}
-    kernel_cmdline: root=UUID=${ROOT_UUID} rw ${ROOTFLAGS}${CMDLINE_EXTRA}
+    kernel_cmdline: root=UUID=${ROOT_UUID} rw ${ROOTFLAGS}${cmdline}
     module_path: boot():/${initramfs##*/}
 EOF
 
