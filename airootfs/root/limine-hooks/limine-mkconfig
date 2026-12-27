@@ -28,6 +28,7 @@ fi
 # Find installed kernels
 cat > "$CONF" << EOF
 timeout: 5
+default_entry: linux-dgx-spark-64k
 EOF
 
 for vmlinuz in "${BOOT}"/vmlinuz-*; do
