@@ -123,21 +123,29 @@ build_iso() {
     bash -c '
       set -euo pipefail
 
-      # Bundle kernel packages into the live system so archinstall can find them.
-      # airootfs/etc/pacman.conf points to /var/lib/dgx-spark-repo.
-      LIVE_REPO="/build/airootfs/var/lib/dgx-spark-repo"
+      # Stage the profile inside the disposable container, leaving the source JSON untouched.
+      PROFILE_DIR=$(mktemp -d)
+      cp -a /build/{airootfs,efiboot,grub,packages.aarch64,pacman.conf,profiledef.sh} "$PROFILE_DIR/"
+      LIVE_REPO="$PROFILE_DIR/airootfs/var/lib/dgx-spark-repo"
       rm -rf "$LIVE_REPO"
       mkdir -p "$LIVE_REPO"
-      trap "rm -rf \"$LIVE_REPO\"" EXIT
       cp /build/pkgs/linux-dgx-spark-*.pkg.tar.* "$LIVE_REPO/"
       repo-add "$LIVE_REPO/dgx-spark.db.tar.gz" "$LIVE_REPO"/linux-dgx-spark-*.pkg.tar.*
+
+      # Only select 64K when the live repository contains both packages.
+      names=$(bsdtar -xOf "$LIVE_REPO/dgx-spark.db.tar.gz" "*/desc" | sed -n "/^%NAME%$/{n;p;}")
+      if grep -Fxq linux-dgx-spark-64k <<<"$names" && grep -Fxq linux-dgx-spark-64k-headers <<<"$names"; then
+        sed -i -e "s/\"linux-dgx-spark\"/&, \"linux-dgx-spark-64k\"/" \
+               -e "s/\"linux-dgx-spark-headers\"/&, \"linux-dgx-spark-64k-headers\"/" \
+               "$PROFILE_DIR/airootfs/root/archinstall-config.json"
+      fi
 
       # mkarchiso expects the profile dir as the last argument.
       # Work directory must be on a real filesystem (not overlayfs).
       WORK_DIR="/tmp/archiso-work"
       mkdir -p "$WORK_DIR"
 
-      mkarchiso -v -w "$WORK_DIR" -o /out /build
+      mkarchiso -v -w "$WORK_DIR" -o /out "$PROFILE_DIR"
 
       echo "==> ISO built successfully!"
       ls -lh /out/*.iso
