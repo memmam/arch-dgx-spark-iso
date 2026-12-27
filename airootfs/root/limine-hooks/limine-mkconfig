@@ -55,7 +55,7 @@ EOF
 /${kname} (fallback)
     protocol: linux
     kernel_path: boot():/${vmlinuz##*/}
-    kernel_cmdline: root=UUID=${ROOT_UUID} rw ${ROOTFLAGS}${CMDLINE_EXTRA}
+    kernel_cmdline: root=UUID=${ROOT_UUID} rw ${ROOTFLAGS}${cmdline}
     module_path: boot():/${fallback##*/}
 EOF
   fi
