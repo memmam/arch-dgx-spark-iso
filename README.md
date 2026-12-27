@@ -68,7 +68,7 @@ After booting the ISO:
 ### Guided (archinstall)
 
 ```bash
-archinstall --config /root/archinstall-config.json
+archinstall --config /root/archinstall-config.json --plugin /root/dgx-hooks.py
 ```
 
 The config pre-selects `linux-dgx-spark` kernel, Limine bootloader, and automatically installs `limine-mkinitcpio-hook` and `limine-snapper-sync` from the AUR via custom post-install commands.
