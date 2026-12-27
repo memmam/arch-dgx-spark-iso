@@ -14,9 +14,9 @@ cp /usr/share/limine/BOOTAA64.EFI /boot/EFI/BOOT/
 install -Dm755 /root/limine-hooks/limine-mkconfig /usr/local/bin/limine-mkconfig
 
 # Install pacman hook (auto-regenerates limine.conf on kernel updates)
+mkdir -p /etc/pacman.d/hooks
 install -Dm644 /root/limine-hooks/90-limine.hook /usr/share/limine/90-limine.hook
 ln -sf /usr/share/limine/90-limine.hook /etc/pacman.d/hooks/90-limine.hook
-mkdir -p /etc/pacman.d/hooks
 
 # Generate initial config
 limine-mkconfig
