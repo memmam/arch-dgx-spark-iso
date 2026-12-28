@@ -28,4 +28,13 @@ if file /boot/vmlinuz-linux-dgx-spark | grep -q gzip; then
   gunzip /boot/vmlinuz-linux-dgx-spark.gz
 fi
 
+# Put Limine first in the firmware boot order, ahead of PXE.
+esp=$(findmnt -no SOURCE --mountpoint /boot)
+read -r disk part < <(lsblk -ndo PKNAME,PARTN "$esp")
+efibootmgr --create \
+  --disk "/dev/$disk" \
+  --part "$part" \
+  --label "Arch Linux (Limine)" \
+  --loader '\EFI\BOOT\BOOTAA64.EFI'
+
 echo "==> Limine installed successfully!"
